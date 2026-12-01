@@ -12,7 +12,7 @@ The model, renders and page live in `the-pool/model` (Blender, scripts, `web/kee
 
 ```bash
 scripts/sync-model.sh ../the-pool
-npx wrangler deploy
+scripts/deploy.sh   # builds first, so the model gets a new cache key
 ```
 
 `sync-model.sh` turns the renders into web JPEGs, copies the GLB, and wraps the page in a full HTML document with a link back here.

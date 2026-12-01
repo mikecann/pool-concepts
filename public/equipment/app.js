@@ -23,9 +23,12 @@ const state = {
   panel: !narrow,
 };
 const currentLayout = () => makeLayout(state);
-// the URL always describes what is on screen
+// the URL always describes what is on screen (the view settings only when they aren't the defaults)
 function syncUrl() {
   const q = new URLSearchParams({ hp: state.hp, way: state.way });
+  if (state.deck !== 'ghost') q.set('deck', state.deck);
+  if (state.walls !== 'ghost') q.set('walls', state.walls);
+  for (const k of ['clearance', 'airflow', 'labels']) if (!state[k]) q.set(k, '0');
   history.replaceState(null, '', `?${q}`);
 }
 
@@ -157,7 +160,7 @@ function seg(id, options, current, onPick) {
   for (const [v, label] of options) {
     const b = el('button', { textContent: label, type: 'button' }); b.dataset.v = v;
     b.setAttribute('aria-pressed', v === current);
-    b.onclick = () => { onPick(v); syncSegs(); };
+    b.onclick = () => { onPick(v); syncSegs(); syncUrl(); };
     wrap.append(b);
   }
   return wrap;
@@ -165,7 +168,7 @@ function seg(id, options, current, onPick) {
 function toggle(key, label) {
   const b = el('button', { textContent: label, type: 'button' }); b.dataset.k = key;
   b.setAttribute('aria-pressed', !!state[key]);
-  b.onclick = () => { state[key] = !state[key]; syncSegs(); applyView(); };
+  b.onclick = () => { state[key] = !state[key]; syncSegs(); applyView(); syncUrl(); };
   return b;
 }
 function syncSegs() {

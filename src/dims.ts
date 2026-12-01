@@ -46,9 +46,11 @@ export class Dims {
     this.group.visible = false;
   }
 
-  /** The dims file is fetched the first time the overlay goes on. */
+  /** The dims file is fetched the first time the overlay goes on (and tried again next time if that fetch failed). */
   private load() {
-    this.loading ??= fetch(this.url).then(r => (r.ok ? r.json() : [])).catch(() => []).then((l: Dim[]) => { this.list = (Array.isArray(l) ? l : []).map(d => ({ ...d, label: pillar(d.label), note: d.note && pillar(d.note) })); this.key = ''; });
+    this.loading ??= fetch(this.url).then(r => { if (!r.ok) throw new Error(`dims ${r.status}`); return r.json(); })
+      .then((l: Dim[]) => { this.list = (Array.isArray(l) ? l : []).map(d => ({ ...d, label: pillar(d.label), note: d.note && pillar(d.note) })); this.key = ''; })
+      .catch(() => { this.list = []; this.key = ''; this.loading = null; });
     return this.loading;
   }
 

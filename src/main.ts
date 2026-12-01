@@ -1156,12 +1156,16 @@ async function main() {
   // mode, as the layout cards do; the same layout changes in place. If the profile can't be read, nothing changes.
   const finalField = $('final-design-field'), finalNote = $('final-design-note');
   finalField.hidden = !!profile;
+  let finalLoading = false;
   const useFinalDesign = async () => {
-    if (profile) return;
-    finalNote.textContent = '';
+    if (profile || finalLoading) return;   // a second click while it loads does nothing
+    finalNote.textContent = 'Loading the final design…';
     let fin: Profile;
+    finalLoading = true;
     try { fin = parseProfile('bob', await fetchProfileJson('bob')); }
     catch (e) { finalNote.textContent = `Couldn't load the final design (${String((e as Error)?.message ?? e)}). Nothing has changed.`; return; }
+    finally { finalLoading = false; }
+    finalNote.textContent = '';
     const { layout, lights } = fin, options = { ...fin.options, lighting: lights.scheme };
     const adjust = { ...(settings.lightAdjust ?? {}) };
     if (lights.adjust) adjust[lights.scheme] = lights.adjust; else delete adjust[lights.scheme];
@@ -1206,6 +1210,7 @@ async function main() {
     if (spaCover && !spaCover.moving) covers.set(spaCover, model.spaCover === 'spa_cover_on', spaCover.rolls[0]);
   };
   syncCovers();
+  let spaRollFrom = model.spaCover;   // the spa cover option when its roll started: a different one now was picked mid-roll
   const toggleCover = (c: NonNullable<typeof poolCover>) => {
     if (c.moving) return;
     if (c.kind === 'pool') {
@@ -1216,12 +1221,13 @@ async function main() {
     } else {
       if (model.spaCover === 'spa_cover_none') return;
       const on = model.spaCover === 'spa_cover_rolled';
-      model.spaCoverMoving = true; model.apply();
+      spaRollFrom = model.spaCover; model.spaCoverMoving = true; model.apply();
       covers.start(c, on, c.rolls[0]);
     }
   };
   coverFinished = (c: NonNullable<typeof poolCover>) => {
     if (c.kind === 'pool') model.poolCover = c.progress >= 1 ? 'on' : 'off';
+    else if (model.spaCover !== spaRollFrom) { model.spaCoverMoving = false; syncCovers(); }   // keep the card picked during the roll
     else { model.spaCover = c.progress >= 1 ? 'spa_cover_on' : 'spa_cover_rolled'; model.spaCoverMoving = false; remember({ options: { ...settings.options, spaCover: model.spaCover } }); cardGroups.forEach(r => r()); }
     model.apply(); walker.rebuild(model.root); shadowDirty = true;
   };
@@ -1348,18 +1354,20 @@ async function main() {
    * any frame draws; the compile itself finishes in the background. Mirrors too, as they draw the fittings as well.
    */
   async function precompileSchemes(target: any, mrt: any) {
-    const was = model.lighting, fittings: Object3D[] = [];
+    const fittings: Object3D[] = [];
     model.root.traverse(o => { const u = o.userData; if ((o as any).isMesh && /lights_/.test(`${u.option ?? ''}${u.hide_option ?? ''}`)) fittings.push(o); });
     // one compile at a time: each holds the renderer's target and MRT until it's done
     const passes: [any, any, any][] = [[camera, target, mrt], ...model.mirrors.filter(m => m.ready).map(m => [m.cam, m.target, null] as [any, any, any])];
+    // the panel works while this runs, so read the scheme on screen each pass: one picked meanwhile is the one to put back
     for (const sc of model.lightSchemes) {
-      if (sc === was) continue;
       for (const [cam, tgt, m] of passes) {
+        const cur = model.lighting;
+        if (sc === cur) break;
         model.lighting = sc; model.apply();
         const culled = fittings.map(o => o.frustumCulled); fittings.forEach(o => (o.frustumCulled = false));
         const job = compileFor(renderer, scene, cam, tgt, m);
         fittings.forEach((o, i) => (o.frustumCulled = culled[i]));
-        model.lighting = was; model.apply();
+        model.lighting = cur; model.apply();
         await job;
       }
     }
