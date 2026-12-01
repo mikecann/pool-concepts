@@ -16,7 +16,7 @@ const state = {
   way: pick(params.get('way'), Object.keys(WAYS), 'hatch'),
   sea: 'today',
   spa: 'shell',
-  deck: params.get('deck') || 'ghost', walls: params.get('walls') || 'ghost',
+  deck: pick(params.get('deck'), ['solid', 'ghost', 'off'], 'ghost'), walls: pick(params.get('walls'), ['solid', 'ghost'], 'ghost'),
   clearance: params.get('clearance') !== '0', airflow: params.get('airflow') !== '0',
   labels: params.get('labels') !== '0',
   standing: true, kneeling: true,
