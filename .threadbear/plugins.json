@@ -1,0 +1,8 @@
+{
+  "suggests": [
+    {
+      "path": "./.threadbear/plugins/pool-concepts",
+      "why": "The pool site and its renders beside the thread"
+    }
+  ]
+}

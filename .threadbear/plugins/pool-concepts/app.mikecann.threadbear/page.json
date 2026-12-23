@@ -1,0 +1,11 @@
+{
+  "icon": "water.waves",
+  "color": "teal",
+  "about": "The live pool site, and the renders page with the final design against the drawing, to check while an agent works on either.",
+  "use": [
+    {
+      "icon": "sidebar.right",
+      "text": "Open Pool renders or Pool site on the right of a thread"
+    }
+  ]
+}

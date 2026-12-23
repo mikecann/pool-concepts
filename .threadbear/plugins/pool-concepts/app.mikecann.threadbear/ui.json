@@ -1,0 +1,25 @@
+{
+  "contributions": [
+    {
+      "id": "renders",
+      "kind": "panel",
+      "title": "Pool renders",
+      "icon": "photo",
+      "url": "https://pool.mikecann.app/model/",
+      "note": "The final design and SK02",
+      "replaces": [
+        "pool.pool-renders"
+      ]
+    },
+    {
+      "id": "site",
+      "kind": "panel",
+      "title": "Pool site",
+      "icon": "water.waves",
+      "url": "https://pool.mikecann.app/",
+      "replaces": [
+        "pool.pool-site"
+      ]
+    }
+  ]
+}
